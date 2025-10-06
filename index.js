@@ -368,7 +368,88 @@ Se a pessoa disser Olá diga, olá como posso te ajudar?
 
 `;
 
-// --- FUNÇÃO QISA (Gemini) ---
+// --- DETECTOR DE INTERVENÇÃO HUMANA ---
+function verificarIntervencaoHumana(pergunta) {
+  const perguntaLower = pergunta.toLowerCase();
+
+  const padroes = {
+    empresa: [
+      /entregar.*empresa/i,
+      /passar.*empresa/i,
+      /transferir.*empresa/i,
+      /vender.*empresa/i,
+      /abandonar.*empresa/i,
+      /desistir.*empresa/i,
+      /posse.*empresa/i
+    ],
+    personagem: [
+      /criar.*personagem/i,
+      /novo.*personagem/i,
+      /hist[óo]ria.*personagem/i,
+      /aprovar.*personagem/i,
+      /avalia[çc][ãa]o.*personagem/i,
+      /background/i,
+      /lore.*personagem/i
+    ],
+    conexao: [
+      /n[ãa]o.*consigo.*conectar/i,
+      /erro.*conex[ãa]o/i,
+      /n[ãa]o.*entrar.*servidor/i,
+      /problema.*conectar/i,
+      /falha.*conex[ãa]o/i,
+      /kickado/i,
+      /desconectando/i,
+      /crash/i,
+      /travando/i
+    ],
+    whitelist: [
+      /whitelist/i,
+      /aprovado.*whitelist/i,
+      /lista.*branca/i
+    ],
+    ban: [
+      /banido/i,
+      /desbanir/i,
+      /appeal/i,
+      /recurso.*ban/i
+    ],
+    pagamento: [
+      /pagamento.*n[ãa]o/i,
+      /comprei.*n[ãa]o.*recebi/i,
+      /vip.*n[ãa]o.*chegou/i,
+      /problema.*pagamento/i,
+      /doa[çc][ãa]o.*n[ãa]o/i
+    ]
+  };
+
+  for (const [categoria, regexList] of Object.entries(padroes)) {
+    for (const regex of regexList) {
+      if (regex.test(perguntaLower)) {
+        return {
+          precisaHumano: true,
+          categoria: categoria,
+          motivo: obterMotivoCategoria(categoria)
+        };
+      }
+    }
+  }
+
+  return { precisaHumano: false };
+}
+
+function obterMotivoCategoria(categoria) {
+  const motivos = {
+    empresa: "Transferência de empresa requer aprovação da administração",
+    personagem: "Criação de personagem com história específica precisa de avaliação",
+    conexao: "Problemas de conexão devem ser reportados ao suporte técnico",
+    whitelist: "Questões sobre whitelist devem ser tratadas com a administração",
+    ban: "Recursos de banimento devem ser feitos via ticket oficial",
+    pagamento: "Problemas com pagamentos devem ser reportados ao suporte financeiro"
+  };
+  return motivos[categoria] || "Esta solicitação requer intervenção humana";
+}
+
+// --- FUNÇÃO QISA ---
 async function perguntarQisa(pergunta) {
   const prompt = `
 Você é o assistente virtual oficial do RP Texas City, um servidor de roleplay baseado em Red Dead Redemption.  
@@ -406,7 +487,7 @@ ${pergunta}
     const data = await resp.json();
 
     if (!resp.ok) {
-      throw new Error(data.error?.message || "Erro na API do Gemini");
+      throw new Error(data.error?.message || "Erro ao processar requisição");
     }
 
     return data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "Desculpe, não consegui processar sua pergunta.";
@@ -418,7 +499,6 @@ ${pergunta}
 
 // --- ROTAS DA API ---
 
-// Rota de health check
 app.get("/", (req, res) => {
   res.json({
     status: "online",
@@ -431,7 +511,6 @@ app.get("/", (req, res) => {
   });
 });
 
-// Rota de health check específica
 app.get("/api/health", (req, res) => {
   res.json({
     status: "healthy",
@@ -439,12 +518,10 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// Rota principal para perguntas
 app.post("/api/qisa/ask", async (req, res) => {
   try {
     const { question } = req.body;
 
-    // Validação de entrada
     if (!question || typeof question !== "string" || question.trim() === "") {
       return res.status(400).json({
         success: false,
@@ -452,7 +529,6 @@ app.post("/api/qisa/ask", async (req, res) => {
       });
     }
 
-    // Limita o tamanho da pergunta
     if (question.length > 1000) {
       return res.status(400).json({
         success: false,
@@ -460,11 +536,26 @@ app.post("/api/qisa/ask", async (req, res) => {
       });
     }
 
-    // Processa a pergunta
+    const verificacao = verificarIntervencaoHumana(question);
+
+    if (verificacao.precisaHumano) {
+      return res.json({
+        success: true,
+        requiresHuman: true,
+        data: {
+          question: question,
+          category: verificacao.categoria,
+          message: `${verificacao.motivo}. Por favor, abra um ticket no Discord para que nossa equipe possa te ajudar: https://discord.com/channels/1254562365316399195/`,
+          timestamp: new Date().toISOString()
+        }
+      });
+    }
+
     const resposta = await perguntarQisa(question);
 
     res.json({
       success: true,
+      requiresHuman: false,
       data: {
         question: question,
         answer: resposta,
@@ -482,7 +573,6 @@ app.post("/api/qisa/ask", async (req, res) => {
   }
 });
 
-// Middleware de erro 404
 app.use((req, res) => {
   res.status(404).json({
     success: false,
@@ -494,8 +584,7 @@ app.use((req, res) => {
   });
 });
 
-// Inicia o servidor
 app.listen(PORT, () => {
   console.log(`🚀 Servidor Qisa rodando na porta ${PORT}`);
-  console.log(`📡 Endpoint principal: http://localhost:${PORT}/api/qisa/ask`);
+  console.log(`📡 Endpoint: https://texascityrp.onrender.com/api/qisa/ask`);
 });
