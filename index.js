@@ -2,7 +2,7 @@ import express from "express";
 import fetch from "node-fetch";
 import dotenv from "dotenv";
 import cors from "cors";
-
+import { storage } from "./storage.js";
 dotenv.config();
 
 const app = express();
@@ -16,6 +16,12 @@ app.use(cors());
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "AIzaSyChgvHZjn1mLjBrJXv9OiZ4IHTkfOzGoxs";
 const GEMINI_MODEL = "gemini-2.0-flash";
 
+
+const dump = await storage.dump();
+async function tst(dump){
+  console.log(dump);
+}
+tst(dump);
 // --- CONTEXTO COMPLETO DO MANUAL ---
 const CONTEXTO = `
 Regras do Servidor Texas City:
@@ -448,6 +454,7 @@ function obterMotivoCategoria(categoria) {
   };
   return motivos[categoria] || "Esta solicitação requer intervenção humana";
 }
+
 
 // --- FUNÇÃO QISA ---
 async function perguntarQisa(pergunta) {
