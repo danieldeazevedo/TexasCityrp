@@ -23,6 +23,8 @@ async function tst(dump){
 }
 tst(dump);
 // --- CONTEXTO COMPLETO DO MANUAL ---
+
+async function getContext(dump){
 const CONTEXTO = `
 Regras do Servidor Texas City:
 
@@ -372,7 +374,12 @@ https://discord.com/channels/1254562365316399195/1297727632342777866
 
 Se a pessoa disser Olá diga, olá como posso te ajudar?
 
+PERGUNTAS UTEIS:
+
 `;
+  return `${CONTEXTO} ${dump}`;
+
+}
 
 // --- DETECTOR DE INTERVENÇÃO HUMANA ---
 function verificarIntervencaoHumana(pergunta) {
@@ -455,7 +462,7 @@ function obterMotivoCategoria(categoria) {
   return motivos[categoria] || "Esta solicitação requer intervenção humana";
 }
 
-
+var pp = await getContext(dump);
 // --- FUNÇÃO QISA ---
 async function perguntarQisa(pergunta) {
   const prompt = `
@@ -469,7 +476,7 @@ Sempre responda sem qualquer tipo de formatação Markdown (sem negrito, itálic
 Responda apenas em texto simples.
 
 [CONTEÚDO]
-${CONTEXTO}
+${pp}
 
 [Pergunta do jogador]
 ${pergunta}

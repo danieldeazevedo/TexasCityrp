@@ -4,10 +4,11 @@ import { Redis } from "@upstash/redis";
 class RedisStorage {
   constructor() {
     // Configuração direta com URL e TOKEN
-    this.redis = new Redis({
-      url: "https://harmless-stud-20879.upstash.io",
-      token: "AVGPAAIncDI2YTFjODBiYmNmNGQ0NWI3ODU1MWMyMTkxMjE1NjdmMnAyMjA4Nz9",
-    });
+  
+      this.redis = new Redis({
+        url: process.env.UPSTASH_REDIS_REST_URL,
+        token: process.env.UPSTASH_REDIS_REST_TOKEN,
+      });
   }
 
   async set(key, value) {
